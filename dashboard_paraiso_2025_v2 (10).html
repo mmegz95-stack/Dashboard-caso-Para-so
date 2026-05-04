@@ -1,0 +1,621 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard Paraíso 2025 — v2</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#f5f5f4;color:#1c1917;padding:2rem}
+  h1{font-size:22px;font-weight:600;color:#1c1917;margin-bottom:4px}
+  .sub{font-size:13px;color:#78716c;margin-bottom:1.5rem}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:1.5rem}
+  .kpi{background:#fff;border-radius:12px;padding:1rem 1.25rem;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .kpi-label{font-size:12px;color:#78716c;margin-bottom:4px}
+  .kpi-value{font-size:22px;font-weight:600;color:#1c1917}
+  .kpi-sub{font-size:11px;margin-top:2px}
+  .up{color:#16a34a}.dn{color:#dc2626}
+  .card{background:#fff;border-radius:14px;padding:1.25rem;margin-bottom:1rem;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .chart-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:4px}
+  .chart-title{font-size:14px;font-weight:600;color:#1c1917}
+  .year-badge{font-size:11px;font-weight:500;padding:2px 10px;border-radius:20px;background:#dbeafe;color:#1d4ed8;white-space:nowrap;margin-left:8px;flex-shrink:0}
+  .chart-sub{font-size:12px;color:#78716c;margin-bottom:10px;line-height:1.5}
+  .leg{display:flex;flex-wrap:wrap;gap:12px;margin-bottom:10px;font-size:12px;color:#78716c}
+  .leg span{display:flex;align-items:center;gap:5px}
+  .ld{width:10px;height:10px;border-radius:2px;flex-shrink:0}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:1rem;margin-bottom:1rem}
+  .insight{margin-top:10px;padding:8px 12px;border-radius:8px;font-size:12px;line-height:1.6;background:#f5f5f4;color:#57534e}
+  .insight b{color:#1c1917;font-weight:600}
+  .hbar-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+  .hbar-label{font-size:12px;color:#78716c;text-align:right;flex-shrink:0;width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .hbar-track{flex:1;height:24px;background:#f5f5f4;border-radius:5px;overflow:visible;position:relative}
+  .hbar-fill{height:100%;border-radius:5px;display:flex;align-items:center;position:relative;min-width:4px}
+  .hbar-value{position:absolute;left:calc(100% + 8px);font-size:12px;font-weight:600;color:#1c1917;white-space:nowrap}
+  .hbar-pct{font-size:10px;color:#78716c;margin-left:4px;font-weight:400}
+  .score-wrap{overflow-x:auto;margin-top:6px}
+  .score-table{border-collapse:collapse;width:100%;font-size:12px;min-width:600px}
+  .score-table th{padding:7px 5px;text-align:center;font-weight:600;color:#78716c;font-size:11px;border-bottom:1px solid #e7e5e4}
+  .score-table th.lh{text-align:left;padding-left:8px;min-width:130px}
+  .score-table td{padding:0;border:1px solid #e7e5e4}
+  .score-table td.row-lbl{padding:7px 8px;font-size:12px;color:#57534e;border:none;border-bottom:1px solid #e7e5e4;white-space:nowrap}
+  .cell-inner{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:5px 2px;line-height:1.3}
+  .cell-pct{font-size:12px;font-weight:700}
+  .cell-vta{font-size:10px;opacity:.9}
+  .heat-legend{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:11px;color:#78716c}
+  .heat-legend-bar{display:flex;gap:3px}
+  .heat-legend-bar span{width:24px;height:10px;border-radius:2px;display:inline-block}
+  @media(max-width:700px){.two{grid-template-columns:1fr}}
+  @media(max-width:480px){.kpi-grid{grid-template-columns:1fr 1fr};body{padding:1rem}}
+
+  /* ── HEADER tipo dashboard comercial ── */
+  .dash-header{display:flex;justify-content:space-between;align-items:center;padding:0 0 1.25rem;border-bottom:1px solid #e7e5e4;margin-bottom:1.75rem}
+  .dash-logo{font-size:20px;font-weight:700;color:#1c1917;letter-spacing:-.3px}
+  .dash-logo span{font-size:13px;font-weight:400;color:#a8a29e;margin-left:12px;padding-left:12px;border-left:1px solid #d6d3d1;letter-spacing:.04em;text-transform:uppercase}
+  .dash-range{font-size:12px;color:#a8a29e;letter-spacing:.02em}
+  .dash-range b{color:#78716c;font-weight:500}
+
+  /* ── Sección resultados globales ── */
+  .section-label{font-size:10px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#a8a29e;margin-bottom:12px}
+  .rg-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:10px}
+  .rg-card{background:#fff;border-radius:12px;padding:1rem 1.25rem;box-shadow:0 1px 2px rgba(0,0,0,.05);border:1px solid #f0efee}
+  .rg-label{font-size:11px;color:#a8a29e;margin-bottom:6px;font-weight:400}
+  .rg-value{font-size:26px;font-weight:300;color:#1c1917;letter-spacing:-.5px;line-height:1;margin-bottom:6px}
+  .rg-sub{font-size:11px;color:#78716c}
+  .rg-badge{display:inline-block;font-size:11px;font-weight:500;padding:2px 8px;border-radius:4px;margin-top:4px}
+  .rg-badge-green{background:#d1fae5;color:#065f46}
+  .rg-badge-blue{background:#dbeafe;color:#1d4ed8}
+  .rg-badge-teal{background:#ccfbf1;color:#0f766e}
+  .rg-divider{height:1px;background:#f0efee;margin:14px 0}
+
+  /* ── Separadores de sección sin fondo ── */
+  .sec-tag{display:block;font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#a8a29e;margin:2rem 0 1rem;padding-bottom:6px;border-bottom:1px solid #e7e5e4}
+</style>
+</head>
+<body>
+
+<!-- ── HEADER ── -->
+<div class="dash-header">
+  <div>
+    <span class="dash-logo">Paraíso <span>Dashboard Comercial 2025</span></span>
+  </div>
+  <div class="dash-range"><b>Ene – Dic</b> &nbsp;·&nbsp; Consolidado anual</div>
+</div>
+
+<!-- ── RESULTADOS GLOBALES ── -->
+<div class="section-label">Resultados Globales</div>
+
+<div class="rg-grid">
+  <div class="rg-card">
+    <div class="rg-label">Venta total 2025</div>
+    <div class="rg-value">S/ 7.26M</div>
+    <div class="rg-sub">Ene – Dic acumulado</div>
+  </div>
+  <div class="rg-card">
+    <div class="rg-label">Cumplimiento vs presupuesto</div>
+    <div class="rg-value">103.1%</div>
+    <div><span class="rg-badge rg-badge-green">+3.1% sobre ppto</span></div>
+  </div>
+  <div class="rg-card">
+    <div class="rg-label">Crecimiento vs año anterior</div>
+    <div class="rg-value">+2.2%</div>
+    <div><span class="rg-badge rg-badge-blue">+S/ 157K vs 2024</span></div>
+  </div>
+  <div class="rg-card">
+    <div class="rg-label">Margen de contribución</div>
+    <div class="rg-value">40.0%</div>
+    <div class="rg-sub">Promedio ponderado anual</div>
+  </div>
+</div>
+
+<div class="rg-grid">
+  <div class="rg-card">
+    <div class="rg-label">Ind. Descanso — venta</div>
+    <div class="rg-value">S/ 6.85M</div>
+    <div><span class="rg-badge rg-badge-green">Cumpl. 103.0%</span></div>
+  </div>
+  <div class="rg-card">
+    <div class="rg-label">Ind. Plásticos — venta</div>
+    <div class="rg-value">S/ 408.7K</div>
+    <div><span class="rg-badge rg-badge-green">Cumpl. 104.0%</span></div>
+  </div>
+  <div class="rg-card">
+    <div class="rg-label">Canal directo</div>
+    <div class="rg-value">S/ 3.83M</div>
+    <div><span class="rg-badge rg-badge-blue">55.9% del total</span></div>
+  </div>
+  <div class="rg-card">
+    <div class="rg-label">Canal indirecto</div>
+    <div class="rg-value">S/ 3.02M</div>
+    <div><span class="rg-badge rg-badge-teal">44.1% del total</span></div>
+  </div>
+</div>
+
+<div class="rg-divider"></div>
+
+<!-- ══ SECCIÓN 1: EVOLUCIÓN MENSUAL ══ -->
+<div class="sec-tag">Evolución Mensual</div>
+
+<div class="card">
+  <div class="chart-header"><span class="chart-title">Venta mensual 2025 vs 2024</span><span class="year-badge">2025 vs 2024</span></div>
+  <div class="leg">
+    <span><span class="ld" style="background:#4f6c8f"></span>Venta 2025</span>
+    <span><span class="ld" style="background:#b0b8c4"></span>Venta 2024</span>
+    <span><span class="ld" style="background:#c9933a;border:1px dashed #a87730"></span>Presupuesto 2025</span>
+  </div>
+  <div style="position:relative;width:100%;height:280px"><canvas id="cMensual"></canvas></div>
+  <div class="insight"><b>Ene (S/ 479K):</b> arranque débil. &nbsp;|&nbsp; <b>Feb (S/ 658K):</b> pico máximo del año. &nbsp;|&nbsp; <b>Dic (S/ 648K):</b> cierre récord. Crecimiento constante vs 2024 en todos los meses.</div>
+</div>
+
+<!-- Heatmap debajo de evolución mensual -->
+<div class="card" style="margin-top:1rem">
+  <div class="chart-header"><span class="chart-title">Scoreboard mensual — ¿verde o rojo cada mes?</span><span class="year-badge">2025 vs Ppto</span></div>
+  <p class="chart-sub">Mapa de calor de cumplimiento mensual por industria. Verde oscuro = gran superávit · Rojo = déficit.</p>
+  <div class="score-wrap">
+    <table class="score-table">
+      <thead><tr id="scoreHead"></tr></thead>
+      <tbody id="scoreBody"></tbody>
+    </table>
+  </div>
+  <div class="heat-legend">
+    <span>Cumplimiento:</span>
+    <div class="heat-legend-bar">
+      <span style="background:#e8b4b4"></span>
+      <span style="background:#d9c4c4"></span>
+      <span style="background:#ecdbd0"></span>
+      <span style="background:#c8ddd4"></span>
+      <span style="background:#90c4b0"></span>
+      <span style="background:#5a9275"></span>
+    </div>
+    <span style="color:#b85c5c">Bajo meta</span>
+    <span>→</span>
+    <span style="color:#5a9275">Sobre meta</span>
+  </div>
+  <div class="insight"><b>Lectura rápida:</b> Descanso tuvo 4 meses rojos (Ene, Mar, Jun, Ago). Plásticos 2 rojos (Ene, Feb). El año total fue <span class="up">positivo en ambas industrias (103%)</span>.</div>
+</div>
+
+<!-- ══ SECCIÓN 2: VENTA POR INDUSTRIA Y MARGEN ══ -->
+<div class="sec-tag">Venta por Industria y Margen</div>
+
+<div class="two">
+  <div class="card" style="margin-bottom:0">
+    <div class="chart-header"><span class="chart-title">Descanso: año mixto, cierre brillante</span><span class="year-badge">2025</span></div>
+    <p class="chart-sub" style="font-size:11px">Verde = superó meta · Rojo = bajo meta. 4 meses con déficit pero H2 rescató el año. Margen real 41.5%.</p>
+    <div class="leg">
+      <span><span class="ld" style="background:#5a9275"></span>Superó meta</span>
+      <span><span class="ld" style="background:#b85c5c"></span>Bajo meta</span>
+      <span><span class="ld" style="background:#c9933a;border:1px dashed #a87730"></span>Presupuesto</span>
+    </div>
+    <div style="position:relative;width:100%;height:220px"><canvas id="cDescanso"></canvas></div>
+    <div class="insight"><b>Total:</b> S/ 6,851,146 &nbsp;|&nbsp; <b>Ppto:</b> S/ 6,650,000 &nbsp;|&nbsp; <b>Exceso:</b> <span class="up">+S/ 201,146 (103%)</span></div>
+  </div>
+  <div class="card" style="margin-bottom:0">
+    <div class="chart-header"><span class="chart-title">Plásticos: más desafiante, igual de rentable</span><span class="year-badge">2025</span></div>
+    <p class="chart-sub" style="font-size:11px">Ene y Feb bajo meta por presupuesto más exigente. May destacó con 131%. Margen real 34% vs meta 30%.</p>
+    <div class="leg">
+      <span><span class="ld" style="background:#4a8d8d"></span>Superó meta</span>
+      <span><span class="ld" style="background:#b85c5c"></span>Bajo meta</span>
+      <span><span class="ld" style="background:#c9933a;border:1px dashed #a87730"></span>Presupuesto</span>
+    </div>
+    <div style="position:relative;width:100%;height:220px"><canvas id="cPlastico"></canvas></div>
+    <div class="insight"><b>Total:</b> S/ 408,731 &nbsp;|&nbsp; <b>Ppto:</b> S/ 393,000 &nbsp;|&nbsp; <b>Exceso:</b> <span class="up">+S/ 15,731 (104%)</span></div>
+  </div>
+</div>
+
+<div class="two" style="margin-top:1rem">
+  <div class="card" style="margin-bottom:0">
+    <div class="chart-header"><span class="chart-title">El negocio es colchones, pero no solo</span><span class="year-badge">2025</span></div>
+    <p class="chart-sub" style="font-size:11px">Descanso domina pero Plásticos diversifica con mejor margen relativo.</p>
+    <div class="leg">
+      <span><span class="ld" style="background:#4f6c8f"></span>Descanso — S/ 6.85M (94.4%)</span>
+      <span><span class="ld" style="background:#c9933a"></span>Plásticos — S/ 408.7K (5.6%)</span>
+    </div>
+    <div style="position:relative;width:100%;height:200px"><canvas id="cDonut"></canvas></div>
+    <div class="insight">Plásticos: <b>5.6%</b> del volumen con margen <b>+4pp sobre meta</b>. Oportunidad de escalar.</div>
+  </div>
+  <div class="card" style="margin-bottom:0">
+    <div class="chart-header"><span class="chart-title">Plásticos: Comerciales dominan, Industriales con potencial B2B</span><span class="year-badge">2025</span></div>
+    <p class="chart-sub" style="font-size:11px">Bolsas Planas lidera. Sacos industriales abren línea B2B diferenciada.</p>
+    <div class="leg">
+      <span><span class="ld" style="background:#4f6c8f"></span>Bolsas Planas ★ top</span>
+      <span><span class="ld" style="background:#8daac4"></span>Resto comerciales</span>
+      <span><span class="ld" style="background:#8dbdb5"></span>Industriales</span>
+    </div>
+    <div id="barsPlasticos" style="padding-right:170px;margin-top:6px"></div>
+    <div class="insight"><b>Comerciales:</b> S/ 231,745 (56.7%) — Bolsas Planas S/ 85,011. &nbsp;|&nbsp; <b>Industriales:</b> S/ 176,986 (43.3%).</div>
+  </div>
+</div>
+
+<!-- ══ SECCIÓN 2.5: VENTA POR TIPO DE PRODUCTO ══ -->
+<div class="sec-tag">Venta por Tipo de Producto</div>
+
+<div class="two">
+  <!-- Productos Descanso -->
+  <div class="card" style="margin-bottom:0">
+    <div class="chart-header"><span class="chart-title">Industria Descanso — ranking de productos</span><span class="year-badge">2025</span></div>
+    <p class="chart-sub" style="font-size:11px">Venta anual por producto (S/). <b>Super Star Box Spring</b> es el más vendido con S/ 809K.</p>
+    <div class="leg">
+      <span><span class="ld" style="background:#4f6c8f"></span>Super Star Box Spring ★</span>
+      <span><span class="ld" style="background:#8daac4"></span>Colchones Resorte</span>
+      <span><span class="ld" style="background:#7aa08c"></span>Colchones Espuma</span>
+      <span><span class="ld" style="background:#8dbdb5"></span>Box Tarima</span>
+      <span><span class="ld" style="background:#9b8ab0"></span>Línea Descanso</span>
+      <span><span class="ld" style="background:#b8a87a"></span>Hotelero</span>
+    </div>
+    <div style="position:relative;width:100%;height:240px"><canvas id="cProdDescanso"></canvas></div>
+    <div class="insight">🏆 <b>Producto top:</b> Super Star Box Spring — S/ 809,480 (11.8% del total Descanso). <b>Más bajo:</b> Su Majestad Hotelero S/ 691,173 — oportunidad de crecimiento en canal hotelero.</div>
+  </div>
+  <!-- Productos Plásticos -->
+  <div class="card" style="margin-bottom:0">
+    <div class="chart-header"><span class="chart-title">Industria Plásticos — ranking de productos</span><span class="year-badge">2025</span></div>
+    <p class="chart-sub" style="font-size:11px">Venta anual por producto (S/). <b>Bolsas Planas</b> lideran con S/ 85K.</p>
+    <div class="leg">
+      <span><span class="ld" style="background:#4f6c8f"></span>Bolsas Planas ★</span>
+      <span><span class="ld" style="background:#8daac4"></span>Resto comerciales</span>
+      <span><span class="ld" style="background:#8dbdb5"></span>Industriales</span>
+    </div>
+    <div style="position:relative;width:100%;height:240px"><canvas id="cProdPlastico"></canvas></div>
+    <div class="insight">🏆 <b>Producto top:</b> Bolsas Planas — S/ 85,011 (20.8% del total Plásticos). <b>Segmento industrial</b> (43.3%) diversifica el riesgo hacia B2B con margen superior.</div>
+  </div>
+</div>
+
+
+<!-- ══ COMPARATIVO 2025 vs 2024 ══ -->
+<div class="sec-tag">Comparativo 2025 vs 2024</div>
+
+<div class="card">
+  <div class="chart-header"><span class="chart-title">¿Cuánto creció cada mes vs 2024?</span><span class="year-badge">2025 vs 2024</span></div>
+  <p class="chart-sub">Incremento mensual absoluto (S/) y variación % vs mismo mes del año anterior. Verde = creció · Rojo = bajó.</p>
+  <div class="leg">
+    <span><span class="ld" style="background:#5a9275"></span>Crecimiento vs 2024</span>
+    <span><span class="ld" style="background:#b85c5c"></span>Caída vs 2024</span>
+  </div>
+  <div style="position:relative;width:100%;height:300px"><canvas id="cCompara"></canvas></div>
+  <div class="insight"><b>Total anual:</b> +S/ 157,361 (+2.2%) vs 2024. <b>Mejor mes:</b> Feb +S/ 105,945 (+19.2%). <b>Único mes negativo:</b> no hubo — todos los meses superaron a 2024.</div>
+</div>
+
+<div class="sec-tag">Análisis de Canales</div>
+
+<div class="two">
+  <div class="card" style="margin-bottom:0">
+    <div class="chart-header"><span class="chart-title">Directo manda, indirecto sorprende</span><span class="year-badge">2025</span></div>
+    <p class="chart-sub" style="font-size:11px">Canal indirecto casi iguala al directo — señal de fortaleza de marca en retail.</p>
+    <div class="leg">
+      <span><span class="ld" style="background:#4f6c8f"></span>Directo — S/ 3.83M (55.9%)</span>
+      <span><span class="ld" style="background:#4a8d8d"></span>Indirecto — S/ 3.02M (44.1%)</span>
+    </div>
+    <div style="position:relative;width:100%;height:200px"><canvas id="cCanal"></canvas></div>
+    <div class="insight">Indirecto: <b>S/ 3.02M</b> — casi igual a las 4 distribuidoras propias juntas (S/ 3.83M).</div>
+  </div>
+  <div class="card" style="margin-bottom:0">
+    <div class="chart-header"><span class="chart-title">H1 vs H2: ¿quién aceleró en el segundo semestre?</span><span class="year-badge">2025</span></div>
+    <p class="chart-sub" style="font-size:11px">Comparación de ventas por canal entre primer y segundo semestre. Verde = H2 mayor que H1.</p>
+    <div class="leg">
+      <span><span class="ld" style="background:#b0b8c4"></span>H1 (Ene–Jun)</span>
+      <span><span class="ld" style="background:#4f6c8f"></span>H2 (Jul–Dic)</span>
+    </div>
+    <div style="position:relative;width:100%;height:200px"><canvas id="cH1H2"></canvas></div>
+    <div class="insight"><b>Dist. Sur</b> y <b>Santa Clara</b> lideran el crecimiento en H2. <b>Dist. Lima</b> es el único canal con H1 mayor que H2 — señal de alerta.</div>
+  </div>
+</div>
+
+<div class="card" style="margin-top:1rem">
+  <div class="chart-header"><span class="chart-title">Santa Clara lidera — Sodimac necesita atención</span><span class="year-badge">2025</span></div>
+  <p class="chart-sub">Ventas anuales por canal/cliente — Industria Descanso (S/). Promedio S/ 761K. Solo Sodimac cae bajo S/ 700K.</p>
+  <div class="leg">
+    <span><span class="ld" style="background:#4f6c8f"></span>Top canal ★</span>
+    <span><span class="ld" style="background:#8daac4"></span>Canal directo</span>
+    <span><span class="ld" style="background:#8dbdb5"></span>Canal indirecto</span>
+    <span><span class="ld" style="background:#c0b8b0"></span>Bajo promedio</span>
+  </div>
+  <div id="barsClientes" style="padding-right:130px"></div>
+  <div class="insight"><b>Santa Clara (S/ 809K):</b> top individual, supera a todas las distribuidoras propias. &nbsp;|&nbsp; <b>Sodimac (S/ 691K):</b> único bajo S/ 700K — oportunidad en línea hotelera.</div>
+</div>
+
+<script>
+// ── DATOS ACTUALIZADOS DEL EXCEL ──
+// ── PALETA SOBRIA ──
+// Base: gris azulado · Acento: azul slate · Semántica: verde/rojo desaturados · Top: acento firme
+const C = {
+  primary:   '#4f6c8f',      // azul slate — línea principal 2025
+  primary2:  'rgba(79,108,143,0.12)', // relleno suave línea 2025
+  muted:     '#b0b8c4',      // gris azulado — 2024 / H1
+  amber:     '#c9933a',      // ámbar suave — presupuesto
+  green:     '#5a9275',      // verde oliva — superó meta
+  greenFill: 'rgba(90,146,117,0.15)',
+  red:       '#b85c5c',      // rojo ladrillo — bajo meta
+  redFill:   'rgba(184,92,92,0.12)',
+  teal:      '#4a8d8d',      // teal — canal indirecto / plásticos
+  h2:        '#3d5a7a',      // azul oscuro — H2
+  // categorías producto Descanso
+  resorte:   '#6b84a3',
+  espuma:    '#7aa08c',
+  boxspring: '#4f6c8f',      // acento — top
+  linea:     '#9b8ab0',
+  hotelero:  '#b8a87a',
+  // heatmap (desaturado)
+  hGreen3:   '#3d7060', hGreen3fg:'#f0f7f4',
+  hGreen2:   '#6b9e87', hGreen2fg:'#1a3329',
+  hGreen1:   '#b8d5c8', hGreen1fg:'#1a3329',
+  hRed1:     '#e8c4c4', hRed1fg:'#5c2020',
+  hRed2:     '#d49090', hRed2fg:'#5c2020',
+  hRed3:     '#c06060', hRed3fg:'#fff0f0',
+};
+
+const meses=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Set','Oct','Nov','Dic'];
+const mesesFull=['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Setiembre','Octubre','Noviembre','Diciembre'];
+
+const v2025=[479100,657912,587926,598345,605661,631559,593667,596679,649968,625748,584901,648411];
+const v2024=[355471,551967,457217,465979,493749,519651,474534,480611,545155,487253,469808,534936];
+
+const pptoDescanso=[500000,600000,600000,550000,550000,600000,550000,600000,550000,550000,500000,500000];
+const pptoPlastico=[40000,50000,30000,30000,30000,33000,30000,30000,30000,30000,30000,30000];
+const pptoTotal=pptoDescanso.map((v,i)=>v+pptoPlastico[i]);
+
+const vDescanso=[448000,614899,556114,566331,566331,598397,562632,565908,620569,589444,550455,612066];
+const vPlastico=[31100,43013,31812,32014,39330,33162,31035,30771,29399,36304,34446,36345];
+
+const cumpDescanso=vDescanso.map((v,i)=>v/pptoDescanso[i]);
+const cumpPlastico=vPlastico.map((v,i)=>v/pptoPlastico[i]);
+const cumpTotal=v2025.map((v,i)=>v/pptoTotal[i]);
+
+const clientesMes={
+  'Dist. Callao':[80000,73158,56308,64413,64413,66879,56852,61904,61586,58267,61448,63855],
+  'Dist. Lima':[49000,74186,63656,74969,74969,54366,62950,52103,50782,67614,68680,62640],
+  'Dist. Norte':[58000,66562,76804,55662,55662,67603,63228,56214,67648,71968,62802,65156],
+  'Dist. Sur':[60000,75225,51297,69567,69567,62853,64107,63413,79831,57823,61645,75577],
+  'Santa Clara':[52000,55484,72759,69360,69360,65707,73920,64865,77883,79384,53577,75181],
+  'Ripley':[41000,72260,53296,65228,65228,55552,63391,50794,77975,68556,58189,66680],
+  'Saga':[47000,59870,70048,57991,57991,79819,70404,78150,69617,52515,52256,74459],
+  'Oeschle':[32000,71436,51304,58658,58658,73662,51388,73660,72993,74470,63933,76850],
+  'Sodimac':[29000,66718,60642,50483,50483,71956,56392,64805,62254,58847,67925,51668]
+};
+
+const fmtK=v=>'S/'+Math.round(v/1000)+'K';
+const fmt=v=>'S/'+Math.round(v).toLocaleString('es-PE');
+
+const refLine={id:'refLine',afterDraw(c,_,o){if(!o||!o.lines)return;const{ctx,chartArea,scales}=c;o.lines.forEach(l=>{const y=scales.y.getPixelForValue(l.value);ctx.save();ctx.setLineDash([5,4]);ctx.strokeStyle=l.color||'#aaa';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(chartArea.left,y);ctx.lineTo(chartArea.right,y);ctx.stroke();ctx.setLineDash([]);if(l.label){ctx.fillStyle=l.color||'#aaa';ctx.font='500 11px sans-serif';ctx.fillText(l.label,chartArea.right-ctx.measureText(l.label).width-4,y-4);}ctx.restore();});}};
+Chart.register(refLine);
+
+// G1 Mensual
+new Chart(document.getElementById('cMensual'),{type:'line',data:{labels:meses,datasets:[
+  {label:'Venta 2025',data:v2025,borderColor:C.primary,backgroundColor:C.primary2,borderWidth:2.5,pointRadius:3,pointBackgroundColor:C.primary,tension:0.35,fill:true},
+  {label:'Venta 2024',data:v2024,borderColor:C.muted,backgroundColor:'transparent',borderWidth:1.5,pointRadius:2,tension:0.35},
+  {label:'Presupuesto',data:pptoTotal,borderColor:C.amber,backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,borderDash:[5,4]}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': '+fmtK(ctx.raw)}}},scales:{y:{ticks:{callback:v=>fmtK(v),font:{size:11}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:11},autoSkip:false},grid:{display:false}}}}});
+
+// G2 Descanso
+new Chart(document.getElementById('cDescanso'),{type:'bar',data:{labels:meses,datasets:[
+  {data:pptoDescanso,backgroundColor:'rgba(201,147,58,0.15)',borderColor:C.amber,borderWidth:1,label:'Ppto'},
+  {data:vDescanso,backgroundColor:vDescanso.map((v,i)=>v>=pptoDescanso[i]?C.green:C.red),borderWidth:0,borderRadius:3,label:'Venta'}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmtK(ctx.raw)}}},scales:{y:{ticks:{callback:v=>fmtK(v),font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:10},autoSkip:false},grid:{display:false}}}}});
+
+// G3 Plásticos
+new Chart(document.getElementById('cPlastico'),{type:'bar',data:{labels:meses,datasets:[
+  {data:pptoPlastico,backgroundColor:'rgba(201,147,58,0.15)',borderColor:C.amber,borderWidth:1,label:'Ppto'},
+  {data:vPlastico,backgroundColor:vPlastico.map((v,i)=>v>=pptoPlastico[i]?C.teal:C.red),borderWidth:0,borderRadius:3,label:'Venta'}
+]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmtK(ctx.raw)}}},scales:{y:{ticks:{callback:v=>fmtK(v),font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:10},autoSkip:false},grid:{display:false}}}}});
+
+// G5 Donut industrias
+new Chart(document.getElementById('cDonut'),{type:'doughnut',data:{labels:['Descanso','Plásticos'],datasets:[{data:[6851146,408731],backgroundColor:[C.primary,C.amber],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.raw)+' ('+((ctx.raw/7259877)*100).toFixed(1)+'%)'}}}}});
+
+// G6 Donut canal
+new Chart(document.getElementById('cCanal'),{type:'doughnut',data:{labels:['Directo','Indirecto'],datasets:[{data:[3826841,3024305],backgroundColor:[C.primary,C.teal],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'65%',plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' '+fmt(ctx.raw)+' ('+((ctx.raw/6851146)*100).toFixed(1)+'%)'}}}}});
+
+// G7 Barras clientes
+const cData=[
+  {label:'Santa Clara',    value:809480, dir:false},
+  {label:'Dist. Sur',      value:790905, dir:true},
+  {label:'Saga',           value:770120, dir:false},
+  {label:'Dist. Callao',   value:769083, dir:true},
+  {label:'Dist. Norte',    value:767309, dir:true},
+  {label:'Oeschle',        value:759012, dir:false},
+  {label:'Dist. Lima',     value:755915, dir:true},
+  {label:'Ripley',         value:738149, dir:false},
+  {label:'Sodimac',        value:691173, dir:false}
+];
+cData.sort((a,b)=>b.value-a.value);
+const maxC=cData[0].value;
+const avgC=Math.round(cData.reduce((s,d)=>s+d.value,0)/cData.length);
+const bC=document.getElementById('barsClientes');
+cData.forEach((d,i)=>{
+  const pct=((d.value/maxC)*100).toFixed(1);
+  const below=d.value<avgC;
+  const isTop=i===0;
+  const barColor=isTop?C.primary:below?'#c0b8b0':(d.dir?'#8daac4':'#8dbdb5');
+  const valColor=below?C.red:'#1c1917';
+  bC.innerHTML+=`<div class="hbar-row">
+    <span class="hbar-label" title="${d.label}">${d.label}</span>
+    <div class="hbar-track">
+      <div class="hbar-fill" style="width:${pct}%;background:${barColor}">
+        <span class="hbar-value" style="color:${valColor}">${fmt(d.value)}<span class="hbar-pct">${below?' ▼ bajo prom.':isTop?' ★ top':''}</span></span>
+      </div>
+    </div>
+  </div>`;
+});
+bC.innerHTML+=`<div style="margin-top:2px;padding-left:168px;font-size:11px;color:#a8a29e">Promedio: ${fmt(avgC)}</div>`;
+
+// G8 Barras plásticos
+const pData=[
+  {label:'Bolsas Planas',        value:85011, cat:'com'},
+  {label:'Bolsas Chequeras',     value:78306, cat:'com'},
+  {label:'Sacos Fertilizantes',  value:76997, cat:'ind'},
+  {label:'Bolsas Royomatic',     value:68428, cat:'com'},
+  {label:'Sacos Prod. Químicos', value:52794, cat:'ind'},
+  {label:'Bolsas Carne Congelada',value:47195,cat:'ind'}
+];
+const maxP=pData[0].value;
+const bP=document.getElementById('barsPlasticos');
+pData.forEach((d,i)=>{
+  const pct=((d.value/maxP)*100).toFixed(1);
+  const isTop=i===0;
+  const barColor=isTop?C.primary:d.cat==='com'?'#8daac4':'#8dbdb5';
+  bP.innerHTML+=`<div class="hbar-row">
+    <span class="hbar-label" title="${d.label}">${d.label}</span>
+    <div class="hbar-track">
+      <div class="hbar-fill" style="width:${pct}%;background:${barColor}">
+        <span class="hbar-value">${fmt(d.value)}<span class="hbar-pct"> · ${((d.value/408731)*100).toFixed(1)}%${isTop?' ★':''}</span></span>
+      </div>
+    </div>
+  </div>`;
+});
+
+// G-Prod Descanso
+new Chart(document.getElementById('cProdDescanso'),{
+  type:'bar',
+  data:{
+    labels:['Super Star (Box Spring)','Dist. Sur (Box Tarima)','Almohadas','Edredones','Dormilón (Espuma)','Su Majestad (Resorte)','Primavera (Espuma)','Dist. Callao (Resorte)','Su Majestad Hotelero'],
+    datasets:[{
+      data:[809480,790905,770120,759012,790905,755915,767309,769083,691173],
+      backgroundColor:[C.primary,'#8dbdb5','#9b8ab0','#9b8ab0','#7aa08c','#8daac4','#7aa08c','#8daac4','#b8a87a'],
+      borderWidth:0,borderRadius:4
+    }]
+  },
+  options:{
+    indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' S/'+ctx.raw.toLocaleString('es-PE')}}},
+    scales:{
+      x:{ticks:{callback:v=>'S/'+Math.round(v/1000)+'K',font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'},min:600000},
+      y:{ticks:{font:{size:10}},grid:{display:false}}
+    }
+  }
+});
+
+// G-Prod Plásticos
+new Chart(document.getElementById('cProdPlastico'),{
+  type:'bar',
+  data:{
+    labels:['Bolsas Planas','Bolsas Chequeras','Sacos Fertilizantes','Bolsas Royomatic','Sacos Prod. Químicos','Bolsas Carne Congelada'],
+    datasets:[{
+      data:[85011,78306,76997,68428,52794,47195],
+      backgroundColor:[C.primary,'#8daac4','#8dbdb5','#8daac4','#8dbdb5','#8dbdb5'],
+      borderWidth:0,borderRadius:4
+    }]
+  },
+  options:{
+    indexAxis:'y',responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false},tooltip:{callbacks:{label:ctx=>' S/'+ctx.raw.toLocaleString('es-PE')+' ('+((ctx.raw/408731)*100).toFixed(1)+'%)'}}},
+    scales:{
+      x:{ticks:{callback:v=>'S/'+Math.round(v/1000)+'K',font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}},
+      y:{ticks:{font:{size:10}},grid:{display:false}}
+    }
+  }
+});
+
+// G-H1vsH2
+const canalesH={
+  'Dist. Callao': {h1:[80000,73158,56308,64413,64413,66879],h2:[56852,61904,61586,58267,61448,63855]},
+  'Dist. Lima':   {h1:[49000,74186,63656,74969,74969,54366],h2:[62950,52103,50782,67614,68680,62640]},
+  'Dist. Norte':  {h1:[58000,66562,76804,55662,55662,67603],h2:[63228,56214,67648,71968,62802,65156]},
+  'Dist. Sur':    {h1:[60000,75225,51297,69567,69567,62853],h2:[64107,63413,79831,57823,61645,75577]},
+  'Santa Clara':  {h1:[52000,55484,72759,69360,69360,65707],h2:[73920,64865,77883,79384,53577,75181]},
+  'Ripley':       {h1:[41000,72260,53296,65228,65228,55552],h2:[63391,50794,77975,68556,58189,66680]},
+  'Saga':         {h1:[47000,59870,70048,57991,57991,79819],h2:[70404,78150,69617,52515,52256,74459]},
+  'Oeschle':      {h1:[32000,71436,51304,58658,58658,73662],h2:[51388,73660,72993,74470,63933,76850]},
+  'Sodimac':      {h1:[29000,66718,60642,50483,50483,71956],h2:[56392,64805,62254,58847,67925,51668]}
+};
+const labH=Object.keys(canalesH);
+const h1vals=labH.map(k=>canalesH[k].h1.reduce((a,b)=>a+b,0));
+const h2vals=labH.map(k=>canalesH[k].h2.reduce((a,b)=>a+b,0));
+new Chart(document.getElementById('cH1H2'),{
+  type:'bar',
+  data:{labels:labH,datasets:[
+    {label:'H1 (Ene–Jun)',data:h1vals,backgroundColor:C.muted,borderWidth:0,borderRadius:3},
+    {label:'H2 (Jul–Dic)',data:h2vals,backgroundColor:C.primary,borderWidth:0,borderRadius:3}
+  ]},
+  options:{
+    responsive:true,maintainAspectRatio:false,
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{label:ctx=>' '+ctx.dataset.label+': S/'+ctx.raw.toLocaleString('es-PE')}}
+    },
+    scales:{
+      y:{ticks:{callback:v=>'S/'+Math.round(v/1000)+'K',font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}},
+      x:{ticks:{font:{size:10},maxRotation:30},grid:{display:false}}
+    }
+  }
+});
+
+// ── Comparativo mensual 2025 vs 2024 — incremento por mes ──
+const incMensual = v2025.map((v,i) => v - v2024[i]);
+const pctMensual = v2025.map((v,i) => +((( v - v2024[i]) / v2024[i])*100).toFixed(1));
+
+new Chart(document.getElementById('cCompara'),{
+  type:'bar',
+  data:{
+    labels: meses,
+    datasets:[{
+      label:'Incremento vs 2024',
+      data: incMensual,
+      backgroundColor: incMensual.map(v => v>=0 ? 'rgba(90,146,117,0.75)' : 'rgba(184,92,92,0.75)'),
+      borderWidth:0,
+      borderRadius:3
+    }]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    layout:{padding:{top:26}},
+    plugins:{
+      legend:{display:false},
+      tooltip:{callbacks:{
+        label:ctx=>{
+          const v=ctx.raw;
+          const pct=pctMensual[ctx.dataIndex];
+          return ` ${v>=0?'+':''}S/${Math.round(v/1000)}K  (${v>=0?'+':''}${pct}% vs 2024)`;
+        }
+      }}
+    },
+    scales:{
+      y:{ticks:{callback:v=>'S/'+Math.round(v/1000)+'K', font:{size:11}}, grid:{color:'rgba(0,0,0,0.05)'}},
+      x:{ticks:{font:{size:11},autoSkip:false}, grid:{display:false}}
+    }
+  },
+  plugins:[{
+    id:'incrLabels',
+    afterDatasetsDraw(chart){
+      const{ctx,data}=chart;
+      const meta=chart.getDatasetMeta(0);
+      meta.data.forEach((bar,i)=>{
+        const v=data.datasets[0].data[i];
+        const pct=pctMensual[i];
+        const up=v>=0;
+        ctx.save();
+        ctx.font='600 10px sans-serif';
+        ctx.fillStyle=up?'#5a9275':'#b85c5c';
+        ctx.textAlign='center';
+        ctx.textBaseline=up?'bottom':'top';
+        ctx.fillText(`S/${Math.round(v/1000)}K  ${up?'+':''}${pct}%`, bar.x, up?bar.y-3:bar.y+3);
+        ctx.restore();
+      });
+    }
+  }]
+});
+function heatColor(c){
+  if(c<0.85)return{bg:'#e8b4b4',fg:'#5c2020'};
+  if(c<0.95)return{bg:'#d9c4c4',fg:'#5c2020'};
+  if(c<1.00)return{bg:'#ecdbd0',fg:'#7a3a20'};
+  if(c<1.05)return{bg:'#c8ddd4',fg:'#1a3329'};
+  if(c<1.15)return{bg:'#90c4b0',fg:'#0f2820'};
+  return{bg:'#5a9275',fg:'#f0f7f4'};
+}
+const head=document.getElementById('scoreHead');
+head.innerHTML=`<th class="lh">Industria / Mes</th>`+meses.map(m=>`<th>${m}</th>`).join('')+`<th>Total</th>`;
+const rows=[
+  {label:'Ind. Descanso',  venta:vDescanso,cump:cumpDescanso,totalV:6851146,totalP:6650000},
+  {label:'Ind. Plásticos', venta:vPlastico,cump:cumpPlastico,totalV:408731, totalP:393000},
+  {label:'Total Paraíso',  venta:v2025,    cump:cumpTotal,   totalV:7259877,totalP:7043000}
+];
+const tbody=document.getElementById('scoreBody');
+rows.forEach((r,ri)=>{
+  const tc=heatColor(r.totalV/r.totalP);
+  let tr=`<tr><td class="row-lbl" style="font-weight:${ri===2?600:400}">${r.label}</td>`;
+  r.cump.forEach((c,i)=>{
+    const{bg,fg}=heatColor(c);
+    tr+=`<td style="background:${bg}"><div class="cell-inner"><span class="cell-pct" style="color:${fg}">${(c*100).toFixed(0)}%</span><span class="cell-vta" style="color:${fg}">${fmtK(r.venta[i])}</span></div></td>`;
+  });
+  tr+=`<td style="background:${tc.bg}"><div class="cell-inner"><span class="cell-pct" style="color:${tc.fg}">${(r.totalV/r.totalP*100).toFixed(1)}%</span><span class="cell-vta" style="color:${tc.fg}">${fmtK(r.totalV)}</span></div></td></tr>`;
+  tbody.innerHTML+=tr;
+});
+</script>
+</body>
+</html>
